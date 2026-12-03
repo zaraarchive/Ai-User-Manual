@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ManualForge Studio — Smart Bilingual (EN + বাংলা) User Manual Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261203f" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="logo-mark">MF</div>
+      <div>
+        <div class="brand-title">ManualForge Studio</div>
+        <div class="brand-sub">Smart Browser Crawler &amp; Bilingual (English + বাংলা) User Manual Generator</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="topbarCrawlPill" class="global-crawl-pill hidden" onclick="switchTab('tab-screens', document.querySelectorAll('.step-tab')[2])" title="Click to view Live Capture Progress">
+        <span class="spinner-xs" id="topbarCrawlSpinner"></span>
+        <span id="topbarCrawlText">Crawling...</span>
+      </button>
+      <div class="topbar-group">
+        <select id="projectSelect" title="Saved Projects"></select>
+        <button class="btn ghost" onclick="newBlankProject()">+ New</button>
+        <button class="btn accent-outline" onclick="loadDemoPreset()">Demo Target</button>
+        <button class="btn primary" onclick="saveCurrentConfig()">Save</button>
+        <button class="btn ghost" onclick="downloadProjectToComputer()" title="Export full project &amp; screenshots (.mfproj.zip) to your computer">Export Project</button>
+        <button class="btn ghost" onclick="triggerImportBundle()" title="Browse &amp; upload a saved project (.mfproj.zip / .zip / .json) from your computer">Browse / Upload</button>
+        <input id="importBundleInput" type="file" accept=".zip,.mfproj.zip,.json" class="hidden" onchange="handleImportBundleFile(this)" />
+        <button class="btn danger" onclick="openDeleteProjectModal()" title="Delete selected project with confirmation">Delete</button>
+      </div>
+      <select id="studioThemeSelect" title="Studio UI Theme" onchange="setStudioTheme(this.value)">
+        <option value="scientific_light">Theme: Scientific Light</option>
+        <option value="midnight_lab">Theme: Midnight Lab (Dark)</option>
+        <option value="emerald_biotech">Theme: Emerald Bio-Tech</option>
+        <option value="royal_indigo">Theme: Royal Indigo</option>
+        <option value="obsidian_gold">Theme: Obsidian Gold</option>
+      </select>
+    </div>
+  </header>
+
+  <nav class="step-tabs">
+    <button class="step-tab active" data-tab="tab-target" onclick="switchTab('tab-target', this)">1. Software &amp; Login</button>
+    <button class="step-tab" data-tab="tab-crawl" onclick="switchTab('tab-crawl', this)">2. Design &amp; Capture Settings</button>
+    <button class="step-tab" data-tab="tab-screens" onclick="switchTab('tab-screens', this)">3. Screens &amp; Writeups <span class="pill" id="screenCountBadge">0</span></button>
+    <button class="step-tab" data-tab="tab-manual" onclick="switchTab('tab-manual', this)">4. Preview &amp; Export</button>
+  </nav>
+
+  <main class="workspace">
+    <!-- TAB 1: TARGET & LOGIN PANEL -->
+    <section id="tab-target" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Target Software Details</h2>
+          <label>Project Name
+            <input id="projName" type="text" value="My Software User Manual" />
+          </label>
+          <label>Target Software URL (Entry or Dashboard URL)
+            <input id="targetUrl" type="url" placeholder="https://app.example.com/dashboard" />
+          </label>
+          <div class="grid-2-sm">
+            <label>Software Name (English)
+              <input id="softNameEn" type="text" value="Enterprise Web Software" />
+            </label>
+            <label>Software Name (বাংলা)
+              <input id="softNameBn" type="text" value="এন্টারপ্রাইজ ওয়েব সফটওয়্যার" />
+            </label>
+          </div>
+          <div class="grid-2-sm">
+            <label>Version
+              <input id="softVersion" type="text" value="v1.0" />
+            </label>
+            <label>Organization / Company
+              <input id="softOrg" type="text" value="Your Organization" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Login Panel Access &amp; Authentication</h2>
+          <label>Authentication Mode
+            <select id="loginMode" onchange="toggleLoginFields()">
+              <option value="interactive_manual">Open Browser &amp; Log In Manually (Best for Any Software / 2FA / OTP / CAPTCHA)</option>
+              <option value="connected_browser">Attach to Already Logged-In Chrome/Edge Browser (CDP Port)</option>
+              <option value="auto_detect" selected>Auto-Detect Login Form (Username + Password)</option>
+              <option value="custom_selectors">Custom CSS Selectors (Advanced Login Panel)</option>
+              <option value="none">No Login Required (Public / Already Open)</option>
+            </select>
+          </label>
+          <div id="interactiveHint" class="info-banner hidden">
+            <strong>Interactive Browser Login:</strong> Clicking Start Crawl opens a real visible Chrome/Edge window navigated to your software's login page. Log in normally (with OTP, 2FA, SSO, or CAPTCHA), then click <em>"I'm Logged In — Continue Crawl"</em> to take all screenshots and build the manual.
+          </div>
+          <div id="cdpHint" class="info-banner hidden">
+            <strong>Attach to Your Already Logged-In Browser:</strong> Launch Chrome/Edge once with <code>chrome.exe --remote-debugging-port=9222</code>, log into your software in a tab, and ManualForge will directly capture screenshots from your active logged-in session without re-logging in!
+            <label style="margin-top:8px;margin-bottom:0;">Browser Debug URL
+              <input id="cdpEndpoint" type="text" value="http://127.0.0.1:9222" />
+            </label>
+          </div>
+          <label>Login Panel URL (leave empty if same as Target URL)
+            <input id="loginUrl" type="url" placeholder="https://app.example.com/login" />
+          </label>
+          <div id="credsGroup" class="grid-2-sm">
+            <label>Username / Email
+              <input id="loginUser" type="text" placeholder="admin@company.com" />
+            </label>
+            <label>Password
+              <input id="loginPass" type="password" placeholder="••••••••" />
+            </label>
+          </div>
+          <div id="customSelectorGroup" class="hidden">
+            <div class="grid-3-sm">
+              <label>Username Selector
+                <input id="selUser" type="text" placeholder="#username" />
+              </label>
+              <label>Password Selector
+                <input id="selPass" type="text" placeholder="#password" />
+              </label>
+              <label>Submit Selector
+                <input id="selSubmit" type="text" placeholder="button[type='submit']" />
+              </label>
+            </div>
+            <label>Post-Login Success Selector (optional)
+              <input id="selSuccess" type="text" placeholder=".dashboard-header" />
+            </label>
+          </div>
+          <div class="check-row">
+            <label class="chk"><input id="captureLoginScreen" type="checkbox" checked /> Capture &amp; Document the Login Panel Screen itself</label>
+            <label class="chk"><input id="reuseSavedSession" type="checkbox" /> Reuse Saved Login Session from Previous Run</label>
+          </div>
+          <details class="adv-details">
+            <summary>Advanced Auth: Session Cookies JSON &amp; Custom HTTP Headers</summary>
+            <label>Cookies JSON Array (optional)
+              <textarea id="cookiesJson" rows="2" placeholder='[{"name":"session","value":"...","domain":"example.com","path":"/"}]'></textarea>
+            </label>
+            <label>Extra HTTP Headers JSON (optional)
+              <textarea id="extraHeadersJson" rows="2" placeholder='{"Authorization": "Bearer ..."}'></textarea>
+            </label>
+          </details>
+        </div>
+      </div>
+      <div class="panel-footer">
+        <button class="btn primary lg" onclick="saveAndGoCrawl()">Continue to Step 2: Design &amp; Capture Settings &rarr;</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: DESIGN & CAPTURE SETTINGS (SINGLE CANONICAL STUDIO PANEL MOUNTED HERE BEFORE GENERATION) -->
+    <section id="tab-crawl" class="tab-panel">
+      <div class="step-intro-banner">
+        <div>
+          <h2>Step 2: Configure Manual Design, Cover, Typography &amp; Capture Scope</h2>
+          <div class="muted">Set your preferences once before capturing — you can tweak &amp; re-render the exact same studio panel anytime on Step 4.</div>
+        </div>
+        <button class="btn primary" onclick="startCrawlFlow()">Start Capture &amp; Generate Manual &rarr;</button>
+      </div>
+
+      <div id="step2DesignMount" class="card"></div>
+
+      <details class="design-acc" style="margin-bottom:14px;">
+        <summary>Capture Scope, URL Filters, Viewport &amp; AI Options <span class="design-acc-badge">Auto-Configured</span></summary>
+        <div class="grid-2" style="margin-top:10px;">
+        <div class="card">
+          <h2>Scope, Depth &amp; URL Filters</h2>
+          <div class="grid-3-sm">
+            <label>Screens Limit Mode
+              <select id="maxPagesMode" onchange="toggleMaxPagesMode()">
+                <option value="auto" selected>Auto (Capture Whole Software)</option>
+                <option value="custom">Custom Limit (Set Max Screens)</option>
+              </select>
+            </label>
+            <label id="maxPagesWrap" class="hidden">Max Screens to Capture
+              <input id="maxPages" type="number" min="1" max="500" value="60" />
+            </label>
+            <label>Link Depth Mode
+              <select id="maxDepthMode" onchange="toggleMaxDepthMode()">
+                <option value="auto" selected>Auto (Full Software Depth)</option>
+                <option value="custom">Custom Depth Limit</option>
+              </select>
+            </label>
+            <label id="maxDepthWrap" class="hidden">Max Link Depth
+              <input id="maxDepth" type="number" min="0" max="20" value="6" />
+            </label>
+            <label>Load Settling Delay (ms)
+              <input id="waitLoadMs" type="number" min="200" max="10000" step="100" value="900" />
+            </label>
+          </div>
+          <div class="check-grid">
+            <label class="chk"><input id="sameOriginOnly" type="checkbox" checked /> Stay on Same Domain / Origin</label>
+            <label class="chk"><input id="allowSubdomains" type="checkbox" checked /> Allow Subdomains (e.g. admin.*)</label>
+            <label class="chk"><input id="dedupSimilar" type="checkbox" checked /> Deduplicate Identical UI Views</label>
+            <label class="chk"><input id="hideBanners" type="checkbox" checked /> Hide Cookie/Consent Banners</label>
+          </div>
+          <label>Include URL Patterns (one per line — keyword, glob <code>*/admin/*</code>, or <code>re:pattern</code>)
+            <textarea id="includePatterns" rows="3" placeholder="Leave empty to include all allowed pages"></textarea>
+          </label>
+          <label>Exclude URL Patterns (one per line)
+            <textarea id="excludePatterns" rows="3">logout
+signout
+sign-out
+delete
+remove
+destroy
+reset</textarea>
+          </label>
+          <label>Destructive Action Guardrail Keywords (skip clicking buttons containing these)
+            <textarea id="dangerKeywords" rows="2">delete, remove, drop, purge, deactivate, terminate, logout, sign out, মুছুন, ডিলিট, লগআউট</textarea>
+          </label>
+        </div>
+
+        <div class="card">
+          <h2>Browser, Viewport &amp; Smart UI Exploration</h2>
+          <div class="grid-3-sm">
+            <label>Viewport Preset
+              <select id="viewportPreset" onchange="applyViewportPreset()">
+                <option value="desktop">Desktop (1440×900)</option>
+                <option value="laptop">Laptop (1280×800)</option>
+                <option value="tablet">Tablet (768×1024)</option>
+                <option value="mobile">Mobile (390×844)</option>
+                <option value="custom">Custom Size</option>
+              </select>
+            </label>
+            <label>Width (px)
+              <input id="vpWidth" type="number" value="1440" />
+            </label>
+            <label>Height (px)
+              <input id="vpHeight" type="number" value="900" />
+            </label>
+          </div>
+          <div class="grid-3-sm">
+            <label>Browser Engine
+              <select id="browserChannel">
+                <option value="auto">Auto (Chrome / Edge / Chromium)</option>
+                <option value="chrome">Google Chrome</option>
+                <option value="msedge">Microsoft Edge</option>
+                <option value="chromium">Bundled Chromium</option>
+              </select>
+            </label>
+            <label>Image Sharpness (DPI)
+              <select id="deviceScaleFactor">
+                <option value="2.0" selected>2.0x Retina Ultra-Sharp</option>
+                <option value="1.5">1.5x Crisp HD</option>
+                <option value="1.0">1.0x Standard</option>
+              </select>
+            </label>
+            <label>Sub-States / Tabs Mode
+              <select id="maxInteractiveMode" onchange="toggleMaxInteractiveMode()">
+                <option value="auto" selected>Auto (All Tabs &amp; Modals)</option>
+                <option value="custom">Custom Limit</option>
+              </select>
+            </label>
+            <label id="maxInteractiveWrap" class="hidden">Max Sub-States / Tabs
+              <input id="maxInteractive" type="number" min="0" max="50" value="6" />
+            </label>
+          </div>
+          <div class="check-grid">
+            <label class="chk"><input id="fullPageShot" type="checkbox" checked /> Full-Page Scrolling Screenshot</label>
+            <label class="chk"><input id="exploreTabs" type="checkbox" checked /> Auto-Click &amp; Capture UI Tabs</label>
+            <label class="chk"><input id="exploreModals" type="checkbox" checked /> Open &amp; Capture Safe Modals (Add/Filter)</label>
+            <label class="chk"><input id="headlessMode" type="checkbox" checked /> Run Headless (uncheck to watch browser)</label>
+          </div>
+          <hr class="sep" />
+          <h3>Optional Gemini AI Vision + Bilingual Enrichment</h3>
+          <p class="muted">Built-in Smart Offline Engine works 100% free with no key. Add a Gemini API key below if you want AI vision analysis of screenshots.</p>
+          <div class="grid-2-sm">
+            <label>Gemini API Key (Optional)
+              <input id="geminiKey" type="password" placeholder="AIza..." />
+            </label>
+            <label>Gemini Model
+              <input id="geminiModel" type="text" value="gemini-2.5-flash" />
+            </label>
+          </div>
+        </div>
+      </div>
+      </details>
+      <div class="panel-footer">
+        <button class="btn primary lg" onclick="startCrawlFlow()">Step 3: Capture Software &amp; Generate Manual &rarr;</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIVE CRAWL & SCREEN PICKER -->
+    <section id="tab-screens" class="tab-panel">
+      <div class="card crawl-bar" id="crawlBarCard">
+        <div class="crawl-status-wrap" style="flex:1;min-width:260px;">
+          <span class="status-dot" id="crawlStatusDot"></span>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="spinner-sm hidden" id="crawlActiveSpinner"></span>
+              <strong id="crawlStatusLabel">Idle — Ready to crawl</strong>
+              <span class="elapsed-pill hidden" id="crawlElapsedBadge">00:00</span>
+            </div>
+            <div class="muted" id="crawlStatsLine">0 screens captured</div>
+            <div class="crawl-current-action hidden" id="crawlCurrentAction"></div>
+            <div class="crawl-progress-wrap hidden" id="crawlProgressWrap">
+              <div class="crawl-progress-track"><div class="crawl-progress-bar"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="crawl-btns">
+          <button class="btn primary" id="btnStartCrawl" onclick="startCrawlFlow()">Start / Re-Run Crawl</button>
+          <button class="btn warning hidden" id="btnConfirmLogin" onclick="confirmManualLogin()">I'm Logged In — Continue Crawl</button>
+          <button class="btn accent-outline hidden" id="btnSwitchInteractive" onclick="switchToInteractiveAndRetry()">Open Visible Browser &amp; Log In Manually</button>
+          <button class="btn danger" id="btnStopCrawl" onclick="stopCrawlFlow()">Stop</button>
+        </div>
+      </div>
+      <div id="crawlCompleteBanner" class="crawl-complete-banner hidden">
+        <div>
+          <strong>Capture Completed Successfully!</strong>
+          <span id="crawlCompleteSummary">Screens &amp; annotations are ready.</span>
+        </div>
+        <button class="btn success sm" onclick="rerenderWholeManual(true)">Preview &amp; Export User Manual &rarr;</button>
+      </div>
+      <div id="captchaAlertBanner" class="info-banner hidden" style="border-color:#f59e0b;background:rgba(245,158,11,0.14);">
+        <strong>Authentication / CAPTCHA Notice:</strong> <span id="captchaAlertText"></span>
+      </div>
+
+      <div class="telemetry-grid" id="telemetryGrid">
+        <div class="tel-card"><div class="tel-label">Captured UI Screens</div><div class="tel-val" id="telScreens">0</div></div>
+        <div class="tel-card"><div class="tel-label">Marked Functions</div><div class="tel-val" id="telCallouts">0</div></div>
+        <div class="tel-card"><div class="tel-label">Form Input Fields</div><div class="tel-val" id="telFields">0</div></div>
+        <div class="tel-card"><div class="tel-label">Action Buttons</div><div class="tel-val" id="telButtons">0</div></div>
+        <div class="tel-card"><div class="tel-label">Data Tables</div><div class="tel-val" id="telTables">0</div></div>
+        <div class="tel-card"><div class="tel-label">Required Coverage</div><div class="tel-val" id="telCoverage">0%</div></div>
+      </div>
+
+      <details id="crawlLogDetails" class="card">
+        <summary><strong>Live Crawler Activity Log</strong></summary>
+        <pre id="crawlLogBox" class="log-box">Waiting to start...</pre>
+      </details>
+
+      <div class="card">
+        <div class="picker-toolbar">
+          <div>
+            <h2>Captured Screens &amp; Writeup Editor</h2>
+            <p class="muted">Filter, reorder, toggle screens, or edit English &amp; বাংলা descriptions before moving to preview.</p>
+          </div>
+          <div class="picker-actions">
+            <input id="screenSearch" type="search" placeholder="Search screen title, URL, category..." oninput="renderScreensList()" />
+            <select id="screenCatFilter" onchange="renderScreensList()">
+              <option value="">All Categories</option>
+            </select>
+            <button class="btn accent-outline" onclick="toggleCustomUiForm()">+ Add Custom UI</button>
+            <button class="btn ghost" onclick="bulkToggleScreens(true)">All On</button>
+            <button class="btn ghost" onclick="bulkToggleScreens(false)">All Off</button>
+            <button class="btn primary" onclick="rerenderWholeManual(true)">Continue to Step 4: Preview &amp; Export &rarr;</button>
+          </div>
+        </div>
+
+        <div id="customUiBox" class="fn-picker-box hidden">
+          <div class="fn-picker-head">
+            <strong>Add Single UI Screenshot &amp; Description (One UI &rarr; Description)</strong>
+            <button class="btn sm ghost" onclick="toggleCustomUiForm()">Close</button>
+          </div>
+          <div class="grid-3-sm">
+            <label>UI Screen Title (English)
+              <input id="custTitleEn" type="text" placeholder="e.g. Sales Order Entry" />
+            </label>
+            <label>UI Screen Title (বাংলা)
+              <input id="custTitleBn" type="text" placeholder="যেমন: বিক্রয় অর্ডার এন্ট্রি" />
+            </label>
+            <label>Upload Sharp UI Screenshot (PNG / JPG)
+              <input id="custFile" type="file" accept="image/*" />
+            </label>
+          </div>
+          <div class="grid-2-sm">
+            <label>Description (English)
+              <textarea id="custSumEn" rows="2" placeholder="Describe what this UI does..."></textarea>
+            </label>
+            <label>Description (বাংলা)
+              <textarea id="custSumBn" rows="2" placeholder="এই স্ক্রিনের কাজ ও বিবরণ লিখুন..."></textarea>
+            </label>
+          </div>
+          <div class="grid-2-sm">
+            <label>Steps (English, 1 per line)
+              <textarea id="custStepsEn" rows="2" placeholder="Step 1..."></textarea>
+            </label>
+            <label>Steps (বাংলা, প্রতি লাইনে ১টি)
+              <textarea id="custStepsBn" rows="2" placeholder="ধাপ ১..."></textarea>
+            </label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="btn primary" onclick="submitCustomUi()">Add UI &amp; Description to Manual</button>
+          </div>
+        </div>
+
+        <div class="screens-split">
+          <div id="screensList" class="screens-list"></div>
+          <div id="screenInspector" class="screen-inspector">
+            <div class="empty-state">Select a captured screen on the left to inspect screenshots, UI callouts, and edit English / বাংলা documentation.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PREVIEW, RE-STYLE & EXPORT (REUSES THE EXACT SAME CANONICAL #sharedDesignStudio PANEL) -->
+    <section id="tab-manual" class="tab-panel">
+      <div class="manual-layout">
+        <aside id="step4DesignMount" class="card filter-sidebar">
+          <div id="sharedDesignStudio" class="design-studio-shell">
+            <div class="design-grid">
+              <details class="design-acc" open>
+                <summary>Mode, Language &amp; Markup Style <span class="design-acc-badge">Core</span></summary>
+
+                <span class="seg-label">Manual Scope &amp; Depth</span>
+                <div class="seg-pills" data-seg-for="manDetailLevel">
+                  <button type="button" class="seg-btn active" data-val="detailed" onclick="pickSegOption('manDetailLevel','detailed')">
+                    <strong>Detailed Manual</strong>
+                    <span>Full SOP, fields &amp; guides</span>
+                  </button>
+                  <button type="button" class="seg-btn" data-val="summary" onclick="pickSegOption('manDetailLevel','summary')">
+                    <strong>Summary Manual</strong>
+                    <span>1 shot/screen + full point table</span>
+                  </button>
+                </div>
+                <select id="manDetailLevel" class="sr-select-sync" onchange="onDetailLevelChange()">
+                  <option value="detailed">Detailed Professional Manual (Full SOP &amp; Fields)</option>
+                  <option value="summary">Summary User Manual (1 Unique Shot/Screen + Full Table)</option>
+                </select>
+
+                <label>Language Output Mode
+                  <select id="manLangMode" onchange="applyManualFiltersAndReannotate()">
+                    <option value="bilingual_side">Bilingual Side-by-Side (EN | বাংলা)</option>
+                    <option value="bilingual_seq">Bilingual Sequential (EN then বাংলা)</option>
+                    <option value="en">English Only</option>
+                    <option value="bn">Bangla Only (শুধুমাত্র বাংলা)</option>
+                  </select>
+                </label>
+
+                <label>Diagram Markup Style
+                  <select id="manMarkupStyle" onchange="applyManualFiltersAndReannotate()">
+                    <option value="round_arrow_comment">Round + Arrow + Comment Box (Modern)</option>
+                    <option value="arrow_comment">Arrow + Comment Box (Modern)</option>
+                    <option value="round_circles_inside">Smart Round Circles Inside (1, 2, 3)</option>
+                    <option value="round_badges">Round Badges &amp; Rings</option>
+                    <option value="highlight_box">Classic Highlight Box</option>
+                  </select>
+                </label>
+
+                <span class="seg-label">Image Size Presentation</span>
+                <div class="seg-pills three" data-seg-for="manImageSize">
+                  <button type="button" class="seg-btn center active" data-val="full_page" onclick="pickSegOption('manImageSize','full_page')">
+                    <strong>100%</strong><span>Full Width</span>
+                  </button>
+                  <button type="button" class="seg-btn center" data-val="three_quarter" onclick="pickSegOption('manImageSize','three_quarter')">
+                    <strong>75%</strong><span>Balanced</span>
+                  </button>
+                  <button type="button" class="seg-btn center" data-val="half_page" onclick="pickSegOption('manImageSize','half_page')">
+                    <strong>50%</strong><span>Compact</span>
+                  </button>
+                </div>
+                <select id="manImageSize" class="sr-select-sync" onchange="onImageSizeChange()">
+                  <option value="full_page">Full-Page Image (100% Showcase)</option>
+                  <option value="three_quarter">Focused Large Image (75% Balanced)</option>
+                  <option value="half_page">Half-Page Image (50% Compact)</option>
+                </select>
+
+                <div class="toggle-pill-row">
+                  <label class="toggle-pill"><input type="checkbox" id="manImageFirst" checked onchange="applyManualFiltersDebounced()" /> Image &rarr; Desc</label>
+                  <label class="toggle-pill"><input type="checkbox" id="manOneUiPerPage" onchange="applyManualFiltersDebounced()" /> 1 UI / Page</label>
+                </div>
+
+                <label>Screenshot Capture View
+                  <select id="manShotMode" onchange="applyManualFiltersDebounced()">
+                    <option value="annotated">Annotated Diagram</option>
+                    <option value="clean">Clean Screenshot</option>
+                    <option value="both">Both (Annotated + Clean)</option>
+                    <option value="none">Text Only (None)</option>
+                  </select>
+                </label>
+
+                <div class="grid-2-sm">
+                  <label>Writing Tone
+                    <select id="manTone" onchange="applyManualFiltersDebounced()">
+                      <option value="end_user">End-User Friendly</option>
+                      <option value="enterprise_sop">Enterprise SOP</option>
+                      <option value="technical_admin">Technical / Admin</option>
+                      <option value="quick_start">Quick Start</option>
+                    </select>
+                  </label>
+                  <label>Visual Theme
+                    <select id="manTheme" onchange="applyManualFiltersDebounced()">
+                      <option value="corporate_blue">Corporate Blue</option>
+                      <option value="executive_slate">Executive Slate</option>
+                      <option value="modern_emerald">Modern Emerald</option>
+                      <option value="minimal_print">Minimal Print</option>
+                    </select>
+                  </label>
+                </div>
+              </details>
+
+              <details class="design-acc" open>
+                <summary>Cover, TOC, Font &amp; Colors <span class="design-acc-badge">Word-Style</span></summary>
+                <div class="grid-2-sm">
+                  <div>
+                    <div class="tpl-label-row">
+                      <span>Cover Design (50)</span>
+                      <button type="button" class="tpl-browse-btn" onclick="openTemplatePicker('cover')">Preview All</button>
+                    </div>
+                    <select id="manCoverTemplate" onchange="onCoverOrTocDropdownChange()">
+                      <option value="cover_01">01. Royal Cobalt — Ion Geometric Hero</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="tpl-label-row">
+                      <span>TOC Style (10)</span>
+                      <button type="button" class="tpl-browse-btn" onclick="openTemplatePicker('toc')">Preview All</button>
+                    </div>
+                    <select id="manTocTemplate" onchange="onCoverOrTocDropdownChange()">
+                      <option value="toc_01">01. Classic Dotted Leader Index</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="tpl-mini-grid">
+                  <div class="tpl-mini-card" onclick="openTemplatePicker('cover')" title="Click to preview &amp; compare all 50 cover page designs">
+                    <div class="tpl-mini-hdr"><span>Cover Preview</span><small>Browse 50 &rarr;</small></div>
+                    <div class="tpl-mini-viewport">
+                      <iframe id="coverMiniPreviewFrame" class="tpl-mini-iframe" title="Selected Cover Preview"></iframe>
+                    </div>
+                    <div id="coverMiniName" class="tpl-mini-name">01. Royal Cobalt</div>
+                  </div>
+                  <div class="tpl-mini-card" onclick="openTemplatePicker('toc')" title="Click to preview &amp; compare all 10 table of contents designs">
+                    <div class="tpl-mini-hdr"><span>TOC Preview</span><small>Browse 10 &rarr;</small></div>
+                    <div class="tpl-mini-viewport">
+                      <iframe id="tocMiniPreviewFrame" class="tpl-mini-iframe" title="Selected TOC Preview"></iframe>
+                    </div>
+                    <div id="tocMiniName" class="tpl-mini-name">01. Classic Dotted</div>
+                  </div>
+                </div>
+                <div class="grid-2-sm">
+                  <label>Font Family (EN + বাংলা)
+                    <select id="manFontFamily" onchange="applyManualFiltersDebounced()">
+                      <option value="Inter">Inter (Modern Sans)</option>
+                      <option value="Segoe UI">Segoe UI (Microsoft Clean)</option>
+                      <option value="Calibri">Calibri (MS Word Standard)</option>
+                      <option value="Georgia">Georgia (Editorial Serif)</option>
+                      <option value="Roboto">Roboto (Clean Technical)</option>
+                      <option value="Times New Roman">Times New Roman (Formal)</option>
+                      <option value="Noto Sans Bengali">Noto Sans Bengali</option>
+                    </select>
+                  </label>
+                  <label>Base Font Size
+                    <select id="manFontSize" onchange="applyManualFiltersDebounced()">
+                      <option value="9">9 pt (Compact)</option>
+                      <option value="10" selected>10 pt (Standard)</option>
+                      <option value="11">11 pt (Comfortable)</option>
+                      <option value="12">12 pt (Large)</option>
+                      <option value="13">13 pt (Extra Large)</option>
+                      <option value="14">14 pt (Presentation)</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="grid-3-sm">
+                  <label>Accent Color
+                    <input id="manColor" type="color" value="#1d4ed8" onchange="applyManualFiltersDebounced()" />
+                  </label>
+                  <label>Heading Color
+                    <input id="manHeadingColor" type="color" value="#0f172a" onchange="applyManualFiltersDebounced()" />
+                  </label>
+                  <label>Text Color
+                    <input id="manTextColor" type="color" value="#1e293b" onchange="applyManualFiltersDebounced()" />
+                  </label>
+                </div>
+                <div class="grid-3-sm">
+                  <label>Author
+                    <input id="manAuthor" type="text" value="Documentation Team" onchange="applyManualFiltersDebounced()" />
+                  </label>
+                  <label>Page Size
+                    <select id="manPageSize" onchange="applyManualFiltersDebounced()">
+                      <option value="A4">A4</option>
+                      <option value="Letter">Letter</option>
+                    </select>
+                  </label>
+                  <label>Watermark
+                    <input id="manWatermark" type="text" placeholder="CONFIDENTIAL" onchange="applyManualFiltersDebounced()" />
+                  </label>
+                </div>
+              </details>
+
+              <details class="design-acc design-acc-full">
+                <summary>Chapter Filters &amp; Manual Sections <span class="design-acc-badge">Optional</span></summary>
+                <div class="grid-2-sm">
+                  <label>Keyword Filter in Manual
+                    <input id="manSearchQuery" type="search" placeholder="Filter chapters by keyword..." oninput="applyManualFiltersDebounced()" />
+                  </label>
+                  <label>Max Crawl Depth Filter
+                    <select id="manDepthFilter" onchange="applyManualFiltersDebounced()">
+                      <option value="">All Depths</option>
+                      <option value="0">Depth 0 (Entry/Login only)</option>
+                      <option value="1">Up to Depth 1</option>
+                      <option value="2">Up to Depth 2</option>
+                      <option value="3">Up to Depth 3</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="grid-2-sm" style="margin-bottom:10px;">
+                  <div>
+                    <div class="cat-chips-label">Filter by Page Category:</div>
+                    <div id="manCatCheckboxes" class="cat-checkboxes"></div>
+                  </div>
+                  <div>
+                    <div class="cat-chips-label">Filter UI Functions:</div>
+                    <div id="manElemTypeCheckboxes" class="cat-checkboxes"></div>
+                  </div>
+                </div>
+                <div class="section-toggles" style="grid-template-columns:repeat(auto-fill, minmax(175px, 1fr));">
+                  <label class="chk"><input type="checkbox" id="incCover" checked onchange="applyManualFiltersDebounced()" /> Cover Page</label>
+                  <label class="chk"><input type="checkbox" id="incToc" checked onchange="applyManualFiltersDebounced()" /> Table of Contents</label>
+                  <label class="chk"><input type="checkbox" id="incOverview" checked onchange="applyManualFiltersDebounced()" /> Executive Overview</label>
+                  <label class="chk"><input type="checkbox" id="incLoginGuide" checked onchange="applyManualFiltersDebounced()" /> Login &amp; Access Guide</label>
+                  <label class="chk"><input type="checkbox" id="incNavMap" checked onchange="applyManualFiltersDebounced()" /> Navigation Map</label>
+                  <label class="chk"><input type="checkbox" id="incSteps" checked onchange="applyManualFiltersDebounced()" /> Step-by-Step Guide</label>
+                  <label class="chk"><input type="checkbox" id="incCallouts" checked onchange="applyManualFiltersDebounced()" /> UI Function Table</label>
+                  <label class="chk"><input type="checkbox" id="incFields" checked onchange="applyManualFiltersDebounced()" /> Form Fields</label>
+                  <label class="chk"><input type="checkbox" id="incButtons" checked onchange="applyManualFiltersDebounced()" /> Action Buttons</label>
+                  <label class="chk"><input type="checkbox" id="incTables" checked onchange="applyManualFiltersDebounced()" /> Data Tables</label>
+                  <label class="chk"><input type="checkbox" id="incTips" checked onchange="applyManualFiltersDebounced()" /> Tips &amp; Warnings</label>
+                  <label class="chk"><input type="checkbox" id="incFaq" checked onchange="applyManualFiltersDebounced()" /> FAQ</label>
+                  <label class="chk"><input type="checkbox" id="incGlossary" checked onchange="applyManualFiltersDebounced()" /> Glossary</label>
+                  <label class="chk"><input type="checkbox" id="incTechUrls" checked onchange="applyManualFiltersDebounced()" /> Technical URLs</label>
+                  <label class="chk"><input type="checkbox" id="incGroupMod" checked onchange="applyManualFiltersDebounced()" /> Group by Module</label>
+                </div>
+                <div class="regen-stack" style="margin-top:10px;">
+                  <button class="btn ghost full" onclick="regenerateDocs(false)">Reset / Rebuild Auto EN &amp; বাংলা Text</button>
+                  <button class="btn accent-outline full" onclick="regenerateDocs(true)">Enhance Writeups with Gemini AI Vision</button>
+                </div>
+              </details>
+            </div>
+          </div>
+        </aside>
+
+        <div class="preview-pane">
+          <div class="card export-bar">
+            <div>
+              <strong>Live Manual Preview &amp; Export</strong>
+              <div class="muted">Adjust any setting on the left, click Re-Render, then download PDF, Word, HTML, or Markdown.</div>
+            </div>
+            <div class="export-btns">
+              <button class="btn accent-outline" onclick="rerenderWholeManual(false)">Re-Render Manual</button>
+              <button class="btn primary" onclick="downloadExport('pdf')">PDF</button>
+              <button class="btn success" onclick="downloadExport('docx')">Word (.docx)</button>
+              <button class="btn ghost" onclick="downloadExport('html')">Web HTML</button>
+              <button class="btn ghost" onclick="downloadExport('markdown')">Markdown (.zip)</button>
+            </div>
+          </div>
+          <iframe id="manualPreviewFrame" class="preview-frame" title="Manual Live Preview"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="tplPreviewModal" class="tpl-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tplModalTitle">
+    <div class="tpl-modal">
+      <div class="tpl-modal-header">
+        <div>
+          <h3 id="tplModalTitle">Preview Cover Page Templates</h3>
+          <div id="tplModalSub" class="tpl-modal-sub">Click any template card to inspect the live design before confirming.</div>
+        </div>
+        <div class="tpl-modal-tools">
+          <input id="tplSearchInput" type="search" placeholder="Filter by name, palette, style..." oninput="renderTemplatePickerGrid()" />
+          <button type="button" class="btn ghost sm" onclick="closeTemplatePicker()">Close</button>
+        </div>
+      </div>
+      <div class="tpl-modal-body">
+        <div class="tpl-gallery-pane">
+          <div id="tplGalleryGrid" class="tpl-gallery-grid"></div>
+        </div>
+        <div class="tpl-live-pane">
+          <div class="tpl-live-bar">
+            <div>
+              <div id="tplLiveTitle" class="tpl-live-title">01. Royal Cobalt — Executive Gradient Hero</div>
+              <div id="tplLiveMeta" class="tpl-live-hint">Live preview with your Software Name, Organization, Author &amp; Accent Color</div>
+            </div>
+            <button type="button" class="btn primary sm" onclick="confirmTemplateSelection()">Confirm &amp; Apply Design</button>
+          </div>
+          <iframe id="tplModalPreviewFrame" class="tpl-live-frame" title="Full Template Preview"></iframe>
+        </div>
+      </div>
+      <div class="tpl-modal-footer">
+        <div class="tpl-footer-status">Previewing: <strong id="tplFooterCandidateName">01. Royal Cobalt</strong></div>
+        <div class="tpl-footer-actions">
+          <button type="button" class="btn ghost" onclick="closeTemplatePicker()">Cancel</button>
+          <button type="button" class="btn primary" onclick="confirmTemplateSelection()">Confirm &amp; Apply Design</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteProjectModal" class="tpl-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delModalTitle">
+    <div class="confirm-modal">
+      <h3 id="delModalTitle">Delete Project?</h3>
+      <p id="delModalText">Do you want to delete this project?</p>
+      <div id="delModalWarn" class="confirm-modal-warn hidden">
+        Final Confirmation Required: All captured screenshots, manual writeups, and exported files for this project will be permanently deleted from disk. This action cannot be undone.
+      </div>
+      <div id="delStep1Actions" class="confirm-modal-actions">
+        <button type="button" class="btn ghost" onclick="closeDeleteProjectModal()">No, Keep Project</button>
+        <button type="button" class="btn danger" onclick="advanceDeleteStep()">Yes, Delete</button>
+      </div>
+      <div id="delStep2Actions" class="confirm-modal-actions hidden">
+        <button type="button" class="btn ghost" onclick="closeDeleteProjectModal()">Cancel</button>
+        <button type="button" class="btn danger" onclick="confirmFinalDeleteProject()">Final Confirm: Permanently Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js?v=20261203f"></script>
+</body>
+</html>
