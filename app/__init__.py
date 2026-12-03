@@ -1,0 +1,1 @@
+"""ManualForge Studio package."""
